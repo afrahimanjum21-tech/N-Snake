@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Spend Smart - AI Tracker</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="importmap">
+    {
+      "imports": {
+        "react-dom/client": "https://aistudiocdn.com/react-dom@^19.2.1/client",
+        "react-dom": "https://aistudiocdn.com/react-dom@^19.2.1",
+        "react/": "https://aistudiocdn.com/react@^19.2.1/",
+        "react": "https://aistudiocdn.com/react@^19.2.1"
+      }
+    }
+    </script>
+
+    <style>
+      :root {
+        --gold: #d4af37;
+        --gold-light: #f3e5ab;
+        --gold-dim: #8a7224;
+        --emerald: #064e3b;
+        --emerald-light: #34d399;
+        --dark-bg: #0f172a;
+        --glass: rgba(255, 255, 255, 0.05);
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --danger: #ef4444;
+        --success: #10b981;
+      }
+
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      
+      html, body {
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+      }
+
+      body {
+        background: linear-gradient(135deg, #020617 0%, #0f172a 100%);
+        color: var(--text-main);
+        font-family: 'Inter', sans-serif;
+      }
+
+      .app-frame {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        width: 100%;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .scroll-content {
+        flex: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 20px 20px 100px 20px;
+        width: 100%;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .content-container {
+        width: 100%;
+        max-width: 768px;
+        margin: 0 auto;
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .scroll-content::-webkit-scrollbar { width: 6px; }
+      .scroll-content::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.1); }
+      .scroll-content::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.2); border-radius: 3px; }
+
+      h1, h2, h3, .royal-font { font-family: 'Playfair Display', serif; }
+
+      .header {
+        margin-bottom: 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-shrink: 0;
+      }
+
+      .brand {
+        font-size: 1.5rem;
+        font-weight: 700;
+        background: linear-gradient(to right, var(--gold-light), var(--gold));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        letter-spacing: 0.5px;
+      }
+      
+      .currency-pill {
+        background: rgba(212, 175, 55, 0.05);
+        border: 1px solid var(--gold-dim);
+        color: var(--gold);
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .modal-overlay {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.8);
+        backdrop-filter: blur(5px);
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        animation: fadeIn 0.3s ease;
+      }
+      
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+      
+      .modal-content {
+        background: #0f172a;
+        border: 1px solid var(--gold-dim);
+        border-radius: 24px;
+        width: 100%;
+        max-width: 500px;
+        max-height: 80vh;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 0 40px rgba(0,0,0,0.7);
+      }
+      
+      .modal-header {
+        padding: 20px;
+        border-bottom: 1px solid var(--glass-border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      
+      .search-box { padding: 20px; position: relative; }
+      
+      .search-input {
+        width: 100%;
+        background: rgba(255,255,255,0.05);
+        border: 1px solid var(--glass-border);
+        padding: 14px 14px 14px 40px;
+        border-radius: 12px;
+        color: white;
+        font-size: 1rem;
+        outline: none;
+      }
+      .search-input:focus { border-color: var(--gold); }
+      
+      .search-icon-pos {
+        position: absolute;
+        left: 32px; top: 50%; transform: translateY(-50%);
+        color: var(--text-muted);
+      }
+
+      .currency-list { overflow-y: auto; padding: 0 20px 20px 20px; flex: 1; }
+      
+      .currency-item {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 16px; border-bottom: 1px solid var(--glass-border);
+        cursor: pointer; transition: 0.2s;
+      }
+      .currency-item:hover { background: rgba(255,255,255,0.05); }
+      
+      .c-info { display: flex; flex-direction: column; gap: 4px; }
+      .c-code { color: var(--gold); font-weight: bold; }
+      .c-name { color: var(--text-muted); font-size: 0.85rem; }
+      .c-symbol { font-size: 1.2rem; color: var(--text-main); font-weight: bold; }
+
+      .notification-toast {
+        position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+        background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(16px);
+        border: 1px solid var(--glass-border); padding: 16px 24px;
+        border-radius: 50px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        z-index: 1000; display: flex; align-items: center; gap: 12px;
+        animation: slideDown 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+        width: 90%; max-width: 400px;
+      }
+      @keyframes slideDown { from { transform: translate(-50%, -100%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+
+      .summary-card {
+        background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%);
+        backdrop-filter: blur(20px); border: 1px solid var(--glass-border);
+        border-radius: 24px; padding: 28px; margin-bottom: 24px;
+        position: relative; overflow: hidden;
+      }
+      
+      .reset-action {
+        position: absolute; top: 20px; right: 20px;
+        color: var(--text-muted); cursor: pointer; opacity: 0.6; transition: 0.3s;
+      }
+      
+      .balance-label { font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px; }
+      .balance-amount { font-size: 2.5rem; font-weight: 700; color: var(--gold-light); margin-bottom: 20px; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+      .stats-row { display: flex; gap: 16px; }
+      .stat-item { flex: 1; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 12px; }
+      .stat-label { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; }
+      .stat-val-inc { color: var(--success); font-weight: 600; }
+      .stat-val-exp { color: var(--danger); font-weight: 600; }
+
+      .glass-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 20px; padding: 20px; margin-bottom: 24px; }
+      .form-group { margin-bottom: 16px; position: relative; }
+      
+      .type-selector {
+        display: flex; background: rgba(0,0,0,0.3); border-radius: 12px;
+        padding: 4px; margin-bottom: 16px;
+      }
+      
+      .type-btn {
+        flex: 1; padding: 10px; border: none; background: transparent;
+        color: var(--text-muted); border-radius: 8px; cursor: pointer;
+        font-weight: 600; transition: all 0.3s ease;
+      }
+      .type-btn.active { background: var(--glass); color: var(--text-main); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+
+      input, select {
+        width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border);
+        color: white; padding: 14px; border-radius: 12px; font-size: 1rem;
+        outline: none; transition: 0.3s;
+      }
+      input:focus, select:focus { border-color: var(--gold); background: rgba(0,0,0,0.5); }
+
+      .add-btn {
+        width: 100%; padding: 16px;
+        background: linear-gradient(135deg, var(--gold) 0%, #b8860b 100%);
+        color: #051814; border: none; border-radius: 12px;
+        font-weight: 700; font-size: 1rem; cursor: pointer;
+        box-shadow: 0 4px 20px rgba(212, 175, 55, 0.15); transition: transform 0.2s;
+      }
+      .add-btn:active { transform: scale(0.98); }
+
+      .section-header-row {
+        display: flex; justify-content: space-between; align-items: center;
+        border-bottom: 1px solid var(--glass-border); padding-bottom: 8px; margin-bottom: 16px;
+      }
+
+      .section-title { font-size: 1.1rem; color: var(--text-main); margin: 0; }
+      .reset-btn-small { background: transparent; border: none; color: var(--text-muted); font-size: 0.75rem; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+      .reset-btn-small:hover { color: var(--danger); }
+
+      .transaction-item {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 16px; background: var(--glass); border: 1px solid var(--glass-border);
+        border-radius: 16px; margin-bottom: 12px; transition: transform 0.2s;
+      }
+      
+      .t-icon {
+        width: 40px; height: 40px; background: rgba(212, 175, 55, 0.1);
+        border: 1px solid var(--gold-dim); color: var(--gold); border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.2rem; font-weight: 700; margin-right: 16px;
+        font-family: 'Playfair Display', serif; flex-shrink: 0;
+      }
+
+      .t-details { flex: 1; }
+      .t-desc { font-weight: 600; margin-bottom: 4px; }
+      .t-cat { font-size: 0.8rem; color: var(--text-muted); }
+      .t-amount { font-weight: 700; }
+      .t-amount.income { color: var(--success); }
+      .t-amount.expense { color: var(--danger); }
+      
+      .delete-btn { background: transparent; border: none; color: var(--text-muted); margin-left: 12px; cursor: pointer; opacity: 0.5; padding: 8px; }
+
+      .bottom-nav {
+        position: absolute; bottom: 0; left: 0; right: 0;
+        height: 80px; background: rgba(15, 23, 42, 0.95);
+        backdrop-filter: blur(20px); border-top: 1px solid var(--glass-border);
+        display: flex; justify-content: center; gap: 80px; align-items: center;
+        padding-bottom: 10px; z-index: 100;
+      }
+      
+      .nav-btn {
+        background: transparent; border: none; color: var(--text-muted);
+        font-size: 0.75rem; display: flex; flex-direction: column;
+        align-items: center; gap: 6px; cursor: pointer; padding: 10px;
+        transition: 0.3s; min-width: 64px;
+      }
+      .nav-btn.active { color: var(--gold); }
+      .nav-btn.active svg { filter: drop-shadow(0 0 6px rgba(212, 175, 55, 0.4)); }
+
+      .ai-indicator {
+        position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+        font-size: 0.8rem; color: var(--gold); display: flex; align-items: center;
+        gap: 6px; background: rgba(0,0,0,0.6); padding: 4px 8px;
+        border-radius: 20px; border: 1px solid var(--gold-dim); pointer-events: none;
+      }
+      .pulse { width: 6px; height: 6px; background: var(--gold); border-radius: 50%; animation: pulse 1s infinite; }
+      @keyframes pulse { 0% { opacity: 0.5; transform: scale(1); } 50% { opacity: 1; transform: scale(1.5); } 100% { opacity: 0.5; transform: scale(1); } }
+
+      .bar-container { margin-bottom: 16px; }
+      .bar-header { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.9rem; }
+      .bar-track { background: rgba(255,255,255,0.05); height: 8px; border-radius: 4px; overflow: hidden; }
+      .bar-fill { height: 100%; background: var(--gold); border-radius: 4px; }
+      
+      .key-screen {
+        display: flex; flex-direction: column; align-items: center;
+        justify-content: center; height: 100%; padding: 40px; text-align: center;
+      }
+      .key-input { margin-bottom: 20px; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <script type="text/babel" data-type="module">
+    import React, { useState, useEffect, useMemo, useRef } from "react";
+    import { createRoot } from "react-dom/client";
+
+    const DashboardIcon = ({ active }) => (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={active ? "#d4af37" : "#94a3b8"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="3" width="7" height="7"></rect>
+        <rect x="14" y="3" width="7" height="7"></rect>
+        <rect x="14" y="14" width="7" height="7"></rect>
+        <rect x="3" y="14" width="7" height="7"></rect>
+      </svg>
+    );
+
+    const AnalyticsIcon = ({ active }) => (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={active ? "#d4af37" : "#94a3b8"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M18 20V10"></path>
+        <path d="M12 20V4"></path>
+        <path d="M6 20v-6"></path>
+      </svg>
+    );
+
+    const TrashIcon = () => (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="3 6 5 6 21 6"></polyline>
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+      </svg>
+    );
+
+    const CheckIcon = () => (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+    );
+
+    const SearchIcon = () => (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+    );
+
+    const CloseIcon = () => (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    );
+
+    const RefreshIcon = () => (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M23 4v6h-6"></path>
+        <path d="M1 20v-6h6"></path>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+      </svg>
+    );
+
+    const CURRENCIES = [
+      { code: "USD", symbol: "$", name: "US Dollar", country: "United States" },
+      { code: "BDT", symbol: "৳", name: "Bangladeshi Taka", country: "Bangladesh" },
+      { code: "INR", symbol: "₹", name: "Indian Rupee", country: "India" },
+      { code: "EUR", symbol: "€", name: "Euro", country: "European Union" },
+      { code: "GBP", symbol: "£", name: "British Pound", country: "United Kingdom" },
+      { code: "JPY", symbol: "¥", name: "Japanese Yen", country: "Japan" },
+      { code: "CAD", symbol: "C$", name: "Canadian Dollar", country: "Canada" },
+      { code: "AUD", symbol: "A$", name: "Australian Dollar", country: "Australia" },
+      { code: "CNY", symbol: "¥", name: "Chinese Yuan", country: "China" },
+      { code: "PKR", symbol: "₨", name: "Pakistani Rupee", country: "Pakistan" },
+      { code: "RUB", symbol: "₽", name: "Russian Ruble", country: "Russia" },
+      { code: "BRL", symbol: "R$", name: "Brazilian Real", country: "Brazil" },
+      { code: "SAR", symbol: "﷼", name: "Saudi Riyal", country: "Saudi Arabia" },
+      { code: "AED", symbol: "د.إ", name: "UAE Dirham", country: "United Arab Emirates" },
+    ];
+
+    const CATEGORIES = [
+      "Food & Dining", "Groceries", "Transport", "Housing", "Utilities", 
+      "Shopping", "Entertainment", "Health & Fitness", "Personal Care", 
+      "Education", "Travel", "Family & Kids", "Pets", "Gifts & Donations", 
+      "Insurance", "Debt & Loans", "Business Services", "Taxes", "Legal", 
+      "Luxury", "Miscellaneous"
+    ];
+
+    const INCOME_CATEGORIES = [
+      "Salary", "Business", "Freelance", "Investments", "Rental Income", 
+      "Gifts", "Refunds", "Other"
+    ];
+
+    const CATEGORY_KEYWORDS = {
+      "Food & Dining": ["restaurant", "cafe", "coffee", "starbucks", "pizza", "burger", "lunch", "dinner", "breakfast", "meal", "drink", "bar", "sushi", "taco", "kfc", "mcdonalds", "khabar", "food", "snacks", "tea", "cha", "bhat", "biryani"],
+      "Groceries": ["grocery", "supermarket", "market", "walmart", "target", "whole foods", "fruit", "vegetable", "milk", "bread", "egg", "meat", "costco", "bazar", "chal", "dal", "shop", "fish", "chicken"],
+      "Transport": ["uber", "lyft", "taxi", "bus", "train", "metro", "subway", "fuel", "gas", "petrol", "parking", "car wash", "ticket", "fare", "scooter", "bike", "rickshaw", "auto", "cng", "gari", "bhara", "transport", "commute", "going to", "way home", "pathao", "ride", "driver"],
+      "Housing": ["rent", "mortgage", "maintenance", "repair", "plumber", "electrician", "furniture", "decor", "home", "house", "flat", "room", "bari", "apartment", "lease"],
+      "Utilities": ["electric", "water", "bill", "internet", "wifi", "phone", "mobile", "data", "gas bill", "subscription", "recharge", "load", "current"],
+      "Shopping": ["amazon", "clothes", "shoes", "bag", "watch", "accessories", "electronics", "gadget", "store", "mall", "daraz", "shirt", "pant", "dress", "buy", "shopping", "kapor"],
+      "Entertainment": ["movie", "cinema", "netflix", "spotify", "apple music", "game", "steam", "concert", "event", "party", "club", "fun", "outing"],
+      "Health & Fitness": ["gym", "workout", "doctor", "medicine", "pharmacy", "hospital", "dentist", "therapy", "yoga", "supplement", "oshudh", "checkup"],
+      "Miscellaneous": ["misc", "other", "general"]
+    };
+
+    async function callOpenRouter(apiKey, prompt) {
+      try {
+        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+            "HTTP-Referer": window.location.href,
+            "X-Title": "Spend Smart"
+          },
+          body: JSON.stringify({
+            model: "google/gemini-2.0-flash-lite-preview-02-05:free",
+            messages: [{ role: "user", content: prompt }]
+          })
+        });
+        
+        const data = await response.json();
+        return data.choices?.[0]?.message?.content || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    const safeParse = (key, fallback) => {
+      try {
+        const item = localStorage.getItem(key);
+        return item ? JSON.parse(item) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    };
+
+    const App = () => {
+      const [apiKey, setApiKey] = useState(() => localStorage.getItem("spend_smart_api_key") || "");
+      const [tempKey, setTempKey] = useState("");
+      const [transactions, setTransactions] = useState(() => safeParse('spend_smart_transactions', []));
+      const [currency, setCurrency] = useState(() => safeParse('spend_smart_currency', { code: "USD", symbol: "$", name: "US Dollar", country: "United States" }));
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [description, setDescription] = useState("");
+      const [amount, setAmount] = useState("");
+      const [category, setCategory] = useState("Miscellaneous");
+      const [type, setType] = useState('expense');
+      const [notification, setNotification] = useState(null);
+      const [isCurrencyModalOpen, setIsCurrencyModalOpen] = useState(false);
+      const [currencySearch, setCurrencySearch] = useState("");
+      const [isDetecting, setIsDetecting] = useState(false);
+      const debounceRef = useRef(null);
+
+      useEffect(() => {
+        if (apiKey) localStorage.setItem('spend_smart_api_key', apiKey);
+      }, [apiKey]);
+
+      useEffect(() => {
+        localStorage.setItem('spend_smart_transactions', JSON.stringify(transactions));
+      }, [transactions]);
+
+      useEffect(() => {
+        localStorage.setItem('spend_smart_currency', JSON.stringify(currency));
+      }, [currency]);
+
+      useEffect(() => {
+        if (notification) {
+          const timer = setTimeout(() => setNotification(null), 3000);
+          return () => clearTimeout(timer);
+        }
+      }, [notification]);
+
+      const handleLogin = () => {
+        if (tempKey.trim().length > 5) {
+          setApiKey(tempKey.trim());
+        } else {
+          alert("Please enter a valid OpenRouter API Key");
+        }
+      };
+
+      const detectCategory = async (text) => {
+        if (!text || text.length < 3) return;
+        const lowerText = text.toLowerCase();
+        let foundLocal = false;
+        for (const [cat, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
+          if (keywords.some(k => lowerText.includes(k))) {
+            setCategory(cat);
+            foundLocal = true;
+            break; 
+          }
+        }
+        if (!foundLocal && apiKey) {
+          setIsDetecting(true);
+          const prompt = `Map the short description "${text}" to exactly one of these categories: ${CATEGORIES.join(", ")}. Return ONLY the category name.`;
+          const result = await callOpenRouter(apiKey, prompt);
+          if (result) {
+            const match = CATEGORIES.find(c => result.trim().toLowerCase().includes(c.toLowerCase()));
+            if (match) setCategory(match);
+          }
+          setIsDetecting(false);
+        }
+      };
+
+      const handleDescriptionChange = (e) => {
+        const val = e.target.value;
+        setDescription(val);
+        if (type === 'expense') {
+          if (debounceRef.current) clearTimeout(debounceRef.current);
+          debounceRef.current = setTimeout(() => detectCategory(val), 800); 
+        }
+      };
+
+      const addTransaction = () => {
+        if (!description || !amount) return;
+        const newTx = {
+          id: crypto.randomUUID(),
+          description,
+          amount: parseFloat(amount),
+          category: type === 'income' ? (category === 'Miscellaneous' ? 'Other' : category) : category,
+          date: new Date().toISOString(),
+          type
+        };
+        setTransactions(prev => [newTx, ...prev]);
+        setDescription("");
+        setAmount("");
+        setCategory(type === 'income' ? 'Salary' : 'Miscellaneous');
+        setNotification(type === 'income' ? "Wealth Accumulated!" : "Expense Recorded.");
+      };
+
+      const deleteTransaction = (id) => {
+        if (window.confirm("Delete this transaction?")) {
+          setTransactions(prev => prev.filter(t => t.id !== id));
+          setNotification("Transaction deleted.");
+        }
+      };
+
+      const resetExpenses = () => {
+        if (window.confirm("WARNING: Delete ALL expenses?")) {
+          setTransactions(prev => prev.filter(t => t.type === 'income'));
+          setNotification("All expenses cleared.");
+        }
+      };
+
+      const resetIncome = () => {
+        if (window.confirm("WARNING: Delete ALL income records?")) {
+          setTransactions(prev => prev.filter(t => t.type === 'expense'));
+          setNotification("All income records cleared.");
+        }
+      };
+
+      const filteredCurrencies = useMemo(() => {
+        const term = currencySearch.toLowerCase();
+        return CURRENCIES.filter(c => 
+          c.country.toLowerCase().includes(term) || 
+          c.name.toLowerCase().includes(term) ||
+          c.code.toLowerCase().includes(term)
+        );
+      }, [currencySearch]);
+
+      const totalIncome = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+      const totalExpense = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+      const balance = totalIncome - totalExpense;
+
+      if (!apiKey) {
+        return (
+          <div className="app-frame">
+            <div className="key-screen">
+              <h1 className="royal-font brand" style={{marginBottom: 20}}>Spend Smart</h1>
+              <p style={{color: 'var(--text-muted)', marginBottom: 30}}>Enter your OpenRouter API Key to activate AI features.</p>
+              <div className="form-group key-input">
+                <input type="password" placeholder="Paste sk-or-v1... Key here" value={tempKey} onChange={(e) => setTempKey(e.target.value)} style={{textAlign: 'center'}} />
+              </div>
+              <button className="add-btn" onClick={handleLogin}>Start App</button>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="app-frame">
+          {notification && <div className="notification-toast"><CheckIcon />{notification}</div>}
+          
+          <div className="scroll-content">
+            <div className="content-container">
+              <div className="header">
+                <div className="brand royal-font">Spend Smart</div>
+                <div className="currency-pill" onClick={() => setIsCurrencyModalOpen(true)}>
+                  <span>{currency.symbol}</span>
+                  <span>{currency.code}</span>
+                </div>
+              </div>
+
+              {activeTab === 'dashboard' && (
+                <>
+                  <div className="summary-card">
+                    <div className="reset-action" onClick={resetIncome} title="Reset All Income"><RefreshIcon /></div>
+                    <div className="balance-label">Total Net Worth</div>
+                    <div className="balance-amount">{currency.symbol}{balance.toFixed(2)}</div>
+                    <div className="stats-row">
+                      <div className="stat-item">
+                        <div className="stat-label">Income</div>
+                        <div className="stat-val-inc">+{currency.symbol}{totalIncome.toFixed(2)}</div>
+                      </div>
+                      <div className="stat-item">
+                        <div className="stat-label">Expense</div>
+                        <div className="stat-val-exp">-{currency.symbol}{totalExpense.toFixed(2)}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="glass-card">
+                    <div className="type-selector">
+                      <button className={`type-btn ${type === 'income' ? 'active' : ''}`} onClick={() => { setType('income'); setCategory('Salary'); }}>Income</button>
+                      <button className={`type-btn ${type === 'expense' ? 'active' : ''}`} onClick={() => { setType('expense'); setCategory('Miscellaneous'); }}>Expense</button>
+                    </div>
+                    <div className="form-group"><input placeholder="Description..." value={description} onChange={handleDescriptionChange} /></div>
+                    <div className="form-group"><input type="number" placeholder={`Amount (${currency.symbol})`} value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+                    <div className="form-group">
+                      <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                        {(type === 'income' ? INCOME_CATEGORIES : CATEGORIES).map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                      </select>
+                      {isDetecting && <div className="ai-indicator"><div className="pulse"></div><span>AI Detecting...</span></div>}
+                    </div>
+                    <button className="add-btn" onClick={addTransaction}>{type === 'income' ? 'Add Deposit' : 'Record Expense'}</button>
+                  </div>
+
+                  <div className="section-header-row">
+                    <h3 className="section-title royal-font">Recent Expenses</h3>
+                    {transactions.some(t => t.type === 'expense') && <button className="reset-btn-small" onClick={resetExpenses}><TrashIcon /> Clear All</button>}
+                  </div>
+
+                  <div>
+                    {transactions.filter(t => t.type === 'expense').slice(0, 10).map(t => (
+                      <div key={t.id} className="transaction-item">
+                        <div className="t-icon">{t.category.charAt(0)}</div>
+                        <div className="t-details">
+                          <div className="t-desc">{t.description}</div>
+                          <div className="t-cat">{t.category} • {new Date(t.date).toLocaleDateString()}</div>
+                        </div>
+                        <div className={`t-amount ${t.type}`}>-{currency.symbol}{t.amount.toFixed(2)}</div>
+                        <button className="delete-btn" onClick={() => deleteTransaction(t.id)}><TrashIcon /></button>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {activeTab === 'analytics' && (() => {
+                const categories = {};
+                transactions.filter(t => t.type === 'expense').forEach(t => categories[t.category] = (categories[t.category] || 0) + t.amount);
+                const maxVal = Math.max(...Object.values(categories), 1);
+                return (
+                  <>
+                    <h2 className="royal-font" style={{marginBottom: '20px'}}>Spending Analytics</h2>
+                    <div className="glass-card">
+                      {Object.keys(categories).length > 0 ? Object.entries(categories).sort(([,a], [,b]) => b - a).map(([cat, val]) => (
+                        <div key={cat} className="bar-container">
+                          <div className="bar-header"><span>{cat}</span><span>{currency.symbol}{val.toFixed(2)}</span></div>
+                          <div className="bar-track"><div className="bar-fill" style={{width: `${(val / maxVal) * 100}%`}}></div></div>
+                        </div>
+                      )) : <p style={{textAlign:'center', color:'var(--text-muted)'}}>Record expenses to see analytics.</p>}
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
+          </div>
+
+          <div className="bottom-nav">
+            <button className={`nav-btn ${activeTab === 'dashboard' ? 'active' : ''}`} onClick={() => setActiveTab('dashboard')}><DashboardIcon active={activeTab === 'dashboard'} />Dashboard</button>
+            <button className={`nav-btn ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => setActiveTab('analytics')}><AnalyticsIcon active={activeTab === 'analytics'} />Analytics</button>
+          </div>
+
+          {isCurrencyModalOpen && (
+            <div className="modal-overlay" onClick={() => setIsCurrencyModalOpen(false)}>
+              <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-header">
+                  <h3 className="royal-font" style={{fontSize: '1.2rem', margin: 0, color: 'var(--gold)'}}>Select Currency</h3>
+                  <div style={{cursor: 'pointer'}} onClick={() => setIsCurrencyModalOpen(false)}><CloseIcon /></div>
+                </div>
+                <div className="search-box">
+                  <div className="search-icon-pos"><SearchIcon /></div>
+                  <input autoFocus className="search-input" placeholder="Search..." value={currencySearch} onChange={(e) => setCurrencySearch(e.target.value)} />
+                </div>
+                <div className="currency-list">
+                  {filteredCurrencies.map(c => (
+                    <div key={c.code} className="currency-item" onClick={() => { setCurrency(c); setIsCurrencyModalOpen(false); setCurrencySearch(""); setNotification(`Currency changed to ${c.code}`); }}>
+                      <div className="c-info"><div className="c-code">{c.country}</div><div className="c-name">{c.name} ({c.code})</div></div>
+                      <div className="c-symbol">{c.symbol}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const root = createRoot(document.getElementById("app"));
+    root.render(<App />);
+    </script>
+  </body>
+</html>
